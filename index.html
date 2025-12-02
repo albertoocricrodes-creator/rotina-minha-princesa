@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <title>Rotina Minha princesa❤️</title>
+    <!-- Importando Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Importando ícones (Phosphor Icons) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #fff0f5;
+        }
+        
+        .checkbox-wrapper input:checked + div {
+            background-color: #db2777;
+            border-color: #db2777;
+        }
+        
+        .checkbox-wrapper input:checked + div svg {
+            display: block;
+        }
+
+        .task-item {
+            transition: all 0.3s ease;
+        }
+        .task-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+        
+        /* Estilo para mensagem de erro caso algo quebre */
+        #error-message {
+            display: none;
+            background-color: #fee2e2;
+            color: #b91c1c;
+            padding: 1rem;
+            margin: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            border: 1px solid #f87171;
+        }
+    </style>
+</head>
+<body class="bg-pink-50 min-h-screen pb-10">
+
+    <!-- Mensagem de erro (invisível a menos que algo dê errado) -->
+    <div id="error-message">
+        Ops! Algo deu errado. Tente recarregar a página ou clicar em "Resetar".
+    </div>
+
+    <!-- Cabeçalho -->
+    <div class="bg-white shadow-sm sticky top-0 z-10">
+        <div class="max-w-md mx-auto px-4 py-4">
+            <div class="flex justify-between items-center mb-2">
+                <h1 class="text-2xl font-bold text-pink-600" id="greeting">Olá, meu amor! ❤️</h1>
+                <span class="text-sm text-gray-500" id="date-display">--/--</span>
+            </div>
+            
+            <div class="w-full bg-gray-200 rounded-full h-4">
+                <div id="progress-bar" class="bg-pink-500 h-4 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p class="text-xs text-center text-gray-500 mt-1" id="progress-text">0% concluído</p>
+        </div>
+    </div>
+
+    <!-- Container Principal (Onde a rotina aparece) -->
+    <div class="max-w-md mx-auto px-4 mt-6 space-y-8" id="tasks-container">
+        <p class="text-center text-gray-400">Carregando rotina...</p>
+    </div>
+
+    <!-- Botão de Reset -->
+    <div class="max-w-md mx-auto px-4 mt-8 text-center pb-8">
+        <button onclick="fullReset()" class="text-sm text-gray-400 hover:text-pink-500 underline mb-2 block w-full">
+            Problemas? Clique aqui para Resetar Tudo
+        </button>
+        <button onclick="resetDay()" class="px-4 py-2 bg-pink-100 text-pink-600 rounded-lg hover:bg-pink-200 text-sm font-bold">
+            Começar novo dia (Desmarcar tudo)
+        </button>
+    </div>
+
+    <script>
+        // --- 1. DADOS ---
+        const defaultRoutine = [
+            {
+                category: "🌅 MANHÃ",
+                icon: "ph-sun",
+                color: "text-orange-500",
+                items: [
+                    { time: "07:00", text: "Acordar", id: "t1" },
+                    { time: "07:05", text: "Arrumar a cama", id: "t2" },
+                    { time: "07:10", text: "Oração (curta e sincera)", id: "t3" },
+                    { time: "07:20", text: "Café da manhã", id: "t4" },
+                    { time: "07:40", text: "Leitura bíblica", id: "t5" },
+                    { time: "08:00", text: "Devocional escrito", subtext: "Anotações + Oração", id: "t6" },
+                    { time: "08:30", text: "Arrumar o quarto", id: "clean-room", dynamic: true },
+                    { time: "09:00", text: "Estudo Principal (Inglês)", subtext: "Anotar 5 palavras + 2 frases cada", id: "t8" },
+                    { time: "10:00", text: "Tempo livre leve", subtext: "Música, louvor, pausa", id: "t9" }
+                ]
+            },
+            {
+                category: "🌞 TARDE",
+                icon: "ph-cloud-sun",
+                color: "text-yellow-600",
+                items: [
+                    { time: "12:00", text: "Almoço", id: "t10" },
+                    { time: "13:00", text: "Tempo livre / Nossa conversa", id: "t11" },
+                    { time: "14:00", text: "Tarefas de casa", id: "t12" },
+                    { time: "15:00", text: "Estudo Maior", id: "t13" },
+                    { time: "16:00", text: "Leitura", subtext: "A Menina Brilhante ou Livro Cristão", id: "t14" }
+                ]
+            },
+            {
+                category: "🌆 NOITE",
+                icon: "ph-moon-stars",
+                color: "text-purple-600",
+                items: [
+                    { time: "18:30", text: "Banho relaxante", id: "t15" },
+                    { time: "19:30", text: "Call com 23", id: "t16" },
+                    { time: "20:30", text: "Jantar", id: "t17" },
+                    { time: "21:00", text: "Tempo livre", id: "t18" },
+                    { time: "22:30", text: "Dormir 😴", id: "t19" }
+                ]
+            }
+        ];
+
+        // --- 2. LÓGICA SEGURA ---
+
+        // Executa quando a página carrega
+        document.addEventListener('DOMContentLoaded', () => {
+            try {
+                initApp();
+            } catch (e) {
+                showError("Erro ao iniciar o app: " + e.message);
+            }
+        });
+
+        function initApp() {
+            updateDateAndGreeting();
+            checkSpecialDays();
+            renderRoutine();
+        }
+
+        // Recupera dados salvos com segurança (evita erros de JSON)
+        function getSavedState() {
+            try {
+                const saved = localStorage.getItem('routineState');
+                return saved ? JSON.parse(saved) : {};
+            } catch (e) {
+                console.error("Dados corrompidos, resetando...", e);
+                localStorage.removeItem('routineState');
+                return {};
+            }
+        }
+
+        function updateDateAndGreeting() {
+            const now = new Date();
+            const hour = now.getHours();
+            
+            // Formatação de data segura
+            const options = { weekday: 'long', day: 'numeric', month: 'long' };
+            const dateStr = now.toLocaleDateString('pt-BR', options);
+            
+            const dateDisplay = document.getElementById('date-display');
+            if(dateDisplay) dateDisplay.innerText = dateStr;
+
+            let greeting = "Olá, amor!";
+            if (hour < 12) greeting = "Bom dia, princesa! ☀️";
+            else if (hour < 18) greeting = "Boa tarde, gatinha! 🌼";
+            else greeting = "Boa noite, minha moranguinho! 🌙";
+
+            const greetingDisplay = document.getElementById('greeting');
+            if(greetingDisplay) greetingDisplay.innerText = greeting;
+        }
+
+        function checkSpecialDays() {
+            try {
+                const today = new Date().getDay(); // 0-Domingo, 4-Quinta
+                
+                // Busca segura pelo item de limpeza
+                let cleanTask = null;
+                for(let section of defaultRoutine) {
+                    const found = section.items.find(i => i.id === 'clean-room');
+                    if(found) {
+                        cleanTask = found;
+                        break;
+                    }
+                }
+                
+                if (cleanTask) {
+                    if (today === 4) { // Quinta-feira
+                        cleanTask.text = "GERAL NO QUARTO! 🧽";
+                        cleanTask.subtext = "Hoje é dia de faxina pesada";
+                    } else {
+                        cleanTask.text = "Arrumar o quarto (Leve)";
+                        cleanTask.subtext = "Organização do dia";
+                    }
+                }
+            } catch (e) {
+                console.warn("Erro ao verificar dia especial, ignorando...", e);
+            }
+        }
+
+        function renderRoutine() {
+            const container = document.getElementById('tasks-container');
+            if (!container) return;
+            
+            container.innerHTML = ''; // Limpa container
+
+            const savedState = getSavedState();
+
+            defaultRoutine.forEach(section => {
+                const sectionDiv = document.createElement('div');
+                sectionDiv.innerHTML = `
+                    <h2 class="flex items-center text-lg font-bold ${section.color} mb-3 border-b pb-2 border-gray-200">
+                        <i class="${section.icon} text-2xl mr-2"></i> ${section.category}
+                    </h2>
+                    <ul class="space-y-3"></ul>
+                `;
+                
+                const ul = sectionDiv.querySelector('ul');
+
+                section.items.forEach(item => {
+                    const isChecked = savedState[item.id] ? 'checked' : '';
+                    const isCompletedClass = savedState[item.id] ? 'completed' : '';
+
+                    const li = document.createElement('li');
+                    li.className = `task-item bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-start gap-3 ${isCompletedClass}`;
+                    li.innerHTML = `
+                        <label class="checkbox-wrapper cursor-pointer relative flex items-center mt-1">
+                            <input type="checkbox" class="sr-only" onchange="toggleTask('${item.id}', this)" ${isChecked}>
+                            <div class="w-6 h-6 border-2 border-pink-300 rounded-md flex items-center justify-center transition-colors">
+                                <svg class="w-4 h-4 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                            </div>
+                        </label>
+                        <div class="flex-1">
+                            <span class="text-xs font-bold text-pink-400 block">${item.time}</span>
+                            <span class="text-gray-800 font-medium text-lg leading-tight">${item.text}</span>
+                            ${item.subtext ? `<p class="text-xs text-gray-500 mt-1">${item.subtext}</p>` : ''}
+                        </div>
+                    `;
+                    ul.appendChild(li);
+                });
+
+                container.appendChild(sectionDiv);
+            });
+            updateProgressBar();
+        }
+
+        function toggleTask(id, checkbox) {
+            try {
+                const savedState = getSavedState();
+                
+                if (checkbox.checked) {
+                    savedState[id] = true;
+                    checkbox.closest('li').classList.add('completed');
+                } else {
+                    delete savedState[id];
+                    checkbox.closest('li').classList.remove('completed');
+                }
+
+                localStorage.setItem('routineState', JSON.stringify(savedState));
+                updateProgressBar();
+            } catch (e) {
+                alert("Erro ao salvar: " + e.message);
+            }
+        }
+
+        function updateProgressBar() {
+            try {
+                const savedState = getSavedState();
+                const totalTasks = defaultRoutine.reduce((acc, section) => acc + section.items.length, 0);
+                const completedTasks = Object.keys(savedState).length;
+                
+                const percentage = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+                
+                const progressBar = document.getElementById('progress-bar');
+                const progressText = document.getElementById('progress-text');
+                const greeting = document.getElementById('greeting');
+                
+                if(progressBar) progressBar.style.width = `${percentage}%`;
+                if(progressText) progressText.innerText = `${percentage}% do dia concluído`;
+                
+                if(percentage === 100 && greeting) {
+                    greeting.innerText = "Parabéns, dia perfeito! 🎉";
+                }
+            } catch (e) {
+                console.warn("Erro ao atualizar barra de progresso");
+            }
+        }
+
+        function resetDay() {
+            if(confirm("Quer começar o dia do zero?")) {
+                localStorage.removeItem('routineState');
+                renderRoutine();
+            }
+        }
+
+        // Função de emergência para limpar tudo se der bug
+        function fullReset() {
+            if(confirm("Isso vai apagar todos os dados salvos e recarregar a página. Continuar?")) {
+                localStorage.clear();
+                window.location.reload();
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('error-message');
+            if(el) {
+                el.innerText = msg;
+                el.style.display = 'block';
+            }
+            console.error(msg);
+        }
+    </script>
+</body>
+</html>
